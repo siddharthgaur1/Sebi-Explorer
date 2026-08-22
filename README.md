@@ -1,5 +1,8 @@
 # SEBI Enforcement Explorer
 
+[![Portfolio](https://img.shields.io/badge/↩-siddharthgaur1-111827?style=flat-square)](https://github.com/siddharthgaur1)
+[![CI](https://github.com/siddharthgaur1/Sebi-Explorer/actions/workflows/ci.yml/badge.svg)](https://github.com/siddharthgaur1/Sebi-Explorer/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 ![SEBI Explorer dashboard showing filters, orders-by-year and violation-type charts over real enforcement orders](docs/demo.png)
 
