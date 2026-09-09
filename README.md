@@ -10,6 +10,10 @@
 
 **Turns SEBI's unstructured HTML wall of enforcement orders into a searchable, charted dashboard — runs fully offline, no API key.**
 
+Related: [indic-reg-bench](https://github.com/siddharthgaur1/indic-reg-bench) is the
+pip-installable benchmark built on the same corpus — this repo charts the orders, that one
+measures how well systems read them.
+
 [![CI](https://github.com/siddharthgaur1/sebi-explorer/actions/workflows/ci.yml/badge.svg)](https://github.com/siddharthgaur1/sebi-explorer/actions/workflows/ci.yml) [![Python 3.11](https://img.shields.io/badge/python-3.11-blue.svg)](https://www.python.org/downloads/) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE) [![No API key](https://img.shields.io/badge/API%20key-none%20needed-brightgreen)](#quickstart)
 
 > **▶ Live demo: https://siddharthgaur1-siddharthsebi-explorer-srcapp-kputga.streamlit.app/**
