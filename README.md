@@ -3,6 +3,8 @@
 [![Portfolio](https://img.shields.io/badge/↩-siddharthgaur1-111827?style=flat-square)](https://github.com/siddharthgaur1)
 [![CI](https://github.com/siddharthgaur1/Sebi-Explorer/actions/workflows/ci.yml/badge.svg)](https://github.com/siddharthgaur1/Sebi-Explorer/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Python 3.11](https://img.shields.io/badge/python-3.11-blue.svg)](https://www.python.org/downloads/)
+[![No API key](https://img.shields.io/badge/API%20key-none%20needed-brightgreen)](#quickstart)
 
 ![SEBI Explorer dashboard showing filters, orders-by-year and violation-type charts over real enforcement orders](docs/demo.png)
 
@@ -13,8 +15,6 @@
 Related: [indic-reg-bench](https://github.com/siddharthgaur1/indic-reg-bench) is the
 pip-installable benchmark built on the same corpus — this repo charts the orders, that one
 measures how well systems read them.
-
-[![CI](https://github.com/siddharthgaur1/sebi-explorer/actions/workflows/ci.yml/badge.svg)](https://github.com/siddharthgaur1/sebi-explorer/actions/workflows/ci.yml) [![Python 3.11](https://img.shields.io/badge/python-3.11-blue.svg)](https://www.python.org/downloads/) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE) [![No API key](https://img.shields.io/badge/API%20key-none%20needed-brightgreen)](#quickstart)
 
 > **▶ Live demo: https://siddharthgaur1-siddharthsebi-explorer-srcapp-kputga.streamlit.app/**
 > — clickable with **no API key**: a seed snapshot of **real, public** SEBI orders
