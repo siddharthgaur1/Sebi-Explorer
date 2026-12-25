@@ -29,7 +29,7 @@ DB_PATH = Path(__file__).resolve().parent.parent / "data" / "sebi_orders.db"
 
 st.set_page_config(
     page_title="SEBI Enforcement Explorer v2",
-    page_icon="⚖️",
+    page_icon=":material/gavel:",
     layout="wide",
 )
 
@@ -70,17 +70,14 @@ def load_data() -> pd.DataFrame:
 
 # ── Sidebar filters ───────────────────────────────────────────────
 with st.sidebar:
-    st.title("⚖️ SEBI Explorer v2")
-    st.caption("Enforcement Orders (AO) Database")
-    st.divider()
-
+    st.header("Filters")
     df_all = load_data()
 
     years = sorted(df_all["year"].dropna().unique().astype(int), reverse=True)
-    sel_years = st.multiselect("Year", years, default=years[:5])
+    sel_years = st.multiselect("Year", years, placeholder="All years")
 
     vtypes = sorted(df_all["violation_type"].dropna().unique())
-    sel_vtypes = st.multiselect("Violation Type", vtypes, default=vtypes)
+    sel_vtypes = st.multiselect("Violation type", vtypes, placeholder="All types")
 
     search = st.text_input("Search entity / title / keyword",
                            placeholder="e.g. Reliance, insider trading, mutual fund")
@@ -90,7 +87,7 @@ with st.sidebar:
     st.divider()
     st.markdown(
         f"**{len(df_all):,}** orders in database\n"
-        f"**{df_all['year'].nunique()}** years covered\n"
+        f"**{df_all['year'].nunique()}** year(s) covered\n"
         f"**{df_all['violation_type'].nunique()}** violation categories"
     )
 
@@ -110,26 +107,27 @@ if only_with_penalty:
     df = df[df["penalty_cr"].notna()]
 
 # ── Title & KPIs ──────────────────────────────────────────────────
-st.title("SEBI Enforcement Orders Explorer")
-st.caption("Search, filter, and analyse adjudication orders from SEBI.")
+st.title("SEBI enforcement orders")
+st.markdown(
+    f"Search and compare {len(df_all):,} adjudication orders, "
+    f"{df_all['order_date'].min():%d %b %Y} to {df_all['order_date'].max():%d %b %Y}."
+)
 
-k1, k2, k3, k4, k5 = st.columns(5)
-k1.metric("Orders (filtered)", f"{len(df):,}")
-k2.metric("Entities", f"{df['entity'].nunique():,}")
-k3.metric("Most Common Violation",
-          df["violation_type"].mode()[0] if len(df) else "—")
-k4.metric("Latest Order",
-          df["order_date"].max().strftime("%d %b %Y") if len(df) else "—")
+k1, k2, k3, k4, k5 = st.columns([1, 1, 2, 1.4, 1.2])
+k1.metric("Orders", f"{len(df):,}", border=True)
+k2.metric("Entities", f"{df['entity'].nunique():,}", border=True)
+k3.metric("Most common violation",
+          df["violation_type"].mode()[0] if len(df) else "—", border=True)
+k4.metric("Latest order",
+          df["order_date"].max().strftime("%d %b %Y") if len(df) else "—", border=True)
 total_penalty = df["penalty_cr"].sum()
-k5.metric("Total Penalty (est.)",
-          f"₹{total_penalty:,.1f} Cr" if total_penalty > 0 else "N/A")
-
-st.divider()
+k5.metric("Penalties (est.)",
+          f"₹{total_penalty:,.1f} Cr" if total_penalty > 0 else "N/A", border=True)
 
 # ── Tabs ──────────────────────────────────────────────────────────
 t1, t2, t3, t4, t5 = st.tabs([
-    "📊 Overview", "🗓️ Timeline Heatmap", "💸 Penalties",
-    "🕸️ Entity Network", "📋 Orders Table"
+    ":material/bar_chart: Overview", ":material/calendar_month: Timeline", ":material/payments: Penalties",
+    ":material/hub: Entity network", ":material/table_rows: Orders"
 ])
 
 # ═══════════════════════════
@@ -138,38 +136,38 @@ t1, t2, t3, t4, t5 = st.tabs([
 with t1:
     c1, c2 = st.columns(2)
     with c1:
-        st.subheader("Orders by Year")
-        yearly = df.groupby("year").size().reset_index(name="count").sort_values("year")
-        fig = px.bar(yearly, x="year", y="count", color_discrete_sequence=["#1f2937"],
-                     labels={"year": "Year", "count": "Orders"})
-        fig.update_layout(showlegend=False, plot_bgcolor="white", height=300, margin={"t": 10, "b": 10})
+        # a single year is one solid block, so break it down by month instead
+        by_month = df["year"].nunique() <= 1
+        st.subheader("Orders by month" if by_month else "Orders by year")
+        period = df["order_date"].dt.strftime("%Y-%m" if by_month else "%Y")
+        counts = df.groupby(period).size().rename_axis("period").reset_index(name="count")
+        fig = px.bar(counts, x="period", y="count", labels={"period": "", "count": "Orders"})
+        fig.update_xaxes(type="category")
+        fig.update_layout(showlegend=False, height=300, margin={"t": 10, "b": 10})
         st.plotly_chart(fig, use_container_width=True)
 
     with c2:
-        st.subheader("Violation Type Mix")
+        st.subheader("Violation types")
         vt = df.groupby("violation_type").size().reset_index(name="count").sort_values("count")
         fig2 = px.bar(vt, x="count", y="violation_type", orientation="h",
-                      color_discrete_sequence=["#1f2937"],
                       labels={"count": "Orders", "violation_type": "Type"})
-        fig2.update_layout(showlegend=False, plot_bgcolor="white", height=300, margin={"t": 10, "b": 10})
+        fig2.update_layout(showlegend=False, height=300, margin={"t": 10, "b": 10})
         st.plotly_chart(fig2, use_container_width=True)
 
     c3, c4 = st.columns(2)
     with c3:
-        st.subheader("Most Penalised Entities")
+        st.subheader("Entities with most orders")
         top_entities = (df[df["entity"].str.len() > 2]
                         .groupby("entity").size()
                         .reset_index(name="count")
                         .sort_values("count", ascending=False)
                         .head(15))
         fig4 = px.bar(top_entities, x="count", y="entity", orientation="h",
-                      color_discrete_sequence=["#374151"],
                       labels={"count": "Orders", "entity": ""})
-        fig4.update_layout(showlegend=False, plot_bgcolor="white", height=380, margin={"t": 10, "b": 10})
+        fig4.update_layout(showlegend=False, height=380, margin={"t": 10, "b": 10})
         st.plotly_chart(fig4, use_container_width=True)
 
     with c4:
-        st.subheader("Repeat Offenders (5+ orders)")
         repeat = (df[df["entity"].str.len() > 2]
                   .groupby("entity").size()
                   .reset_index(name="orders")
@@ -177,13 +175,17 @@ with t1:
                   .sort_values("orders", ascending=False)
                   .head(20))
         if repeat.empty:
-            st.info("No entities with 5+ orders in current filter.")
+            st.subheader("Latest orders")
+            latest = df.nlargest(9, "order_date")[["order_date", "entity", "violation_type"]]
+            latest["order_date"] = latest["order_date"].dt.strftime("%d %b %Y")
+            latest.columns = ["Date", "Entity", "Violation"]
+            st.dataframe(latest, use_container_width=True, hide_index=True)
         else:
+            st.subheader("Repeat entities (5+ orders)")
             fig_rep = px.bar(repeat, x="orders", y="entity", orientation="h",
                              color="orders",
-                             color_continuous_scale="reds",
                              labels={"orders": "Order count", "entity": ""})
-            fig_rep.update_layout(plot_bgcolor="white", height=380, margin={"t": 10, "b": 10},
+            fig_rep.update_layout(height=380, margin={"t": 10, "b": 10},
                                   showlegend=False)
             st.plotly_chart(fig_rep, use_container_width=True)
 
@@ -191,8 +193,8 @@ with t1:
 # TAB 2: Timeline Heatmap (NEW)
 # ═══════════════════════════
 with t2:
-    st.subheader("Monthly Enforcement Heatmap")
-    st.caption("Colour intensity = number of orders. Spot enforcement surge periods.")
+    st.subheader("Orders by month and year")
+    st.caption("Brighter means more orders.")
     pivot = (df.groupby(["year", "month_num"])
                .size()
                .reset_index(name="count"))
@@ -205,24 +207,24 @@ with t2:
     fig_heat = px.imshow(
         heat,
         labels={"x": "Month", "y": "Year", "color": "Orders"},
-        color_continuous_scale="Blues",
         text_auto=True,
         aspect="auto",
     )
+    fig_heat.update_yaxes(type="category")
     fig_heat.update_layout(height=400, margin={"t": 10, "b": 10})
     st.plotly_chart(fig_heat, use_container_width=True)
 
     # Rolling 3-month trend
-    st.subheader("Rolling 3-Month Trend")
+    st.subheader("Three-month average")
     monthly = df.set_index("order_date").resample("ME").size().reset_index(name="count")
     monthly.columns = ["date", "count"]
     monthly["rolling_3m"] = monthly["count"].rolling(3, min_periods=1).mean()
     fig_roll = go.Figure()
     fig_roll.add_trace(go.Bar(x=monthly["date"], y=monthly["count"],
-                              name="Monthly", marker_color="#D1D5DB"))
+                              name="Monthly", marker_color="#2B3A3B"))
     fig_roll.add_trace(go.Scatter(x=monthly["date"], y=monthly["rolling_3m"],
-                                  name="3-month avg", line={"color": "#1f2937", "width": 2}))
-    fig_roll.update_layout(plot_bgcolor="white", height=280, margin={"t": 10, "b": 10},
+                                  name="3-month avg", line={"color": "#5EEAD4", "width": 2}))
+    fig_roll.update_layout(height=280, margin={"t": 10, "b": 10},
                            legend={"orientation": "h"})
     st.plotly_chart(fig_roll, use_container_width=True)
 
@@ -262,8 +264,8 @@ with t3:
                        .sort_values("Total (₹ Cr)", ascending=False))
         st.subheader("Penalties by Violation Type")
         fig_pt = px.bar(pen_by_type, x="Total (₹ Cr)", y="violation_type",
-                        orientation="h", color_discrete_sequence=["#1f2937"])
-        fig_pt.update_layout(plot_bgcolor="white", height=350, margin={"t": 10, "b": 10})
+                        orientation="h")
+        fig_pt.update_layout(height=350, margin={"t": 10, "b": 10})
         st.plotly_chart(fig_pt, use_container_width=True)
 
 # ═══════════════════════════
@@ -326,10 +328,10 @@ with t4:
             fig_g = go.Figure(
                 data=[
                     go.Scatter(x=edge_x, y=edge_y, mode="lines",
-                               line={"color": "#D1D5DB", "width": 0.8}, hoverinfo="none"),
+                               line={"color": "#2B3A3B", "width": 0.8}, hoverinfo="none"),
                     go.Scatter(x=node_x, y=node_y, mode="markers+text",
-                               marker={"size": node_sizes, "color": "#1f2937",
-                                           "line": {"color": "white", "width": 1}},
+                               marker={"size": node_sizes, "color": "#5EEAD4",
+                                           "line": {"color": "#07090C", "width": 1}},
                                text=list(G.nodes), textposition="top center",
                                hovertext=node_text, hoverinfo="text",
                                textfont={"size": 9}),
@@ -338,7 +340,7 @@ with t4:
                     showlegend=False, hovermode="closest",
                     xaxis={"showgrid": False, "zeroline": False, "showticklabels": False},
                     yaxis={"showgrid": False, "zeroline": False, "showticklabels": False},
-                    plot_bgcolor="white", height=550, margin={"t": 10, "b": 10},
+                    height=550, margin={"t": 10, "b": 10},
                 ),
             )
             st.plotly_chart(fig_g, use_container_width=True)
@@ -375,7 +377,7 @@ with t5:
     # Export
     c1, c2 = st.columns(2)
     c1.download_button(
-        "⬇️ Download filtered CSV",
+        ":material/download: Download CSV",
         df[display_cols].to_csv(index=False).encode(),
         file_name="sebi_orders_filtered.csv", mime="text/csv",
     )
@@ -386,7 +388,7 @@ with t5:
         buf = io.BytesIO()
         df[display_cols].to_excel(buf, index=False, engine="openpyxl")
         c2.download_button(
-            "⬇️ Download filtered Excel",
+            ":material/download: Download Excel",
             buf.getvalue(),
             file_name="sebi_orders_filtered.xlsx",
             mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
