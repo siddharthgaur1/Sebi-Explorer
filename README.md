@@ -21,7 +21,7 @@ measures how well systems read them.
 > ships in the repo, so the dashboard is live on load. (First load may take ~30s if
 > the app is asleep.)
 
-![SEBI Explorer dashboard: filters, order counts, violation-type mix](assets/demo.png)
+![SEBI Explorer Timeline tab: orders per month as a heatmap](assets/demo.png)
 
 ## Quickstart
 
